@@ -1,7 +1,7 @@
 package stipix.enchanting_decisions.mixin;
 
-import net.minecraft.item.equipment.ArmorMaterial;
-import net.minecraft.item.equipment.ArmorMaterials;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterials;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,7 +19,7 @@ public class ArmorMaterialMixin {
         else if (material == ArmorMaterials.COPPER){
             cir.setReturnValue(28);
         }
-        else if (material == ArmorMaterials.CHAIN) {
+        else if (material == ArmorMaterials.CHAINMAIL) {
             cir.setReturnValue(32);
         }
         else if (material == ArmorMaterials.IRON) {

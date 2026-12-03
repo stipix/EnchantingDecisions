@@ -1,10 +1,10 @@
 package stipix.enchanting_decisions.mixin.client.hud;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.bar.ExperienceBar;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.contextualbar.ExperienceBar;
+import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,12 +17,12 @@ public abstract class ExperienceBarMixin {
 
     @Shadow
     @Final
-    private MinecraftClient client;
+    private Minecraft minecraft;
 
     //this removes the XP bar's appearance
-    @Inject(method = "renderBar", at = @At("HEAD"), cancellable = true)
-    public void renderBar(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci){
-        ClientPlayerEntity clientPlayerEntity = this.client.player;
+    @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
+    public void renderBackground(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci){
+        LocalPlayer clientPlayerEntity = this.minecraft.player;
         ci.cancel();
 
     }

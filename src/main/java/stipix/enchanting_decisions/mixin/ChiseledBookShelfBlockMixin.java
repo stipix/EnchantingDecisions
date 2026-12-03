@@ -1,33 +1,29 @@
 package stipix.enchanting_decisions.mixin;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChiseledBookshelfBlock;
-import net.minecraft.block.EnchantingTableBlock;
-import net.minecraft.block.entity.EnchantingTableBlockEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChiseledBookShelfBlock;
+import net.minecraft.world.level.block.EnchantingTableBlock;
+import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
+import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import stipix.enchanting_decisions.ModCriteria;
-import stipix.enchanting_decisions.PowerUpCriterion;
 
-@Mixin(ChiseledBookshelfBlock.class)
+@Mixin(ChiseledBookShelfBlock.class)
 public class ChiseledBookShelfBlockMixin {
-    @Inject(method = "onUseWithItem", at = @At("HEAD"))
-    public void onUseWithItemMixin(ItemStack stack, BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit, CallbackInfoReturnable<ActionResult> cir){
-        if(stack.isOf(Items.ENCHANTED_BOOK) && player instanceof ServerPlayerEntity) {
-            for (BlockPos blockPos : EnchantingTableBlock.POWER_PROVIDER_OFFSETS) {
-                if (world.getBlockEntity(blockPos.add(pos)) instanceof EnchantingTableBlockEntity) {
-                    ModCriteria.POWER_UP_CRITERION.trigger((ServerPlayerEntity) player);
+    @Inject(method = "addBook", at = @At("HEAD"))
+    private static void addBookMixin(Level level, BlockPos blockPos, Player player, ChiseledBookShelfBlockEntity chiseledBookShelfBlockEntity, ItemStack itemStack, int i, CallbackInfo ci){
+        if(itemStack.is(Items.ENCHANTED_BOOK) && player instanceof ServerPlayer) {
+            for (BlockPos searchpos : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+                if (level.getBlockEntity(searchpos.offset(blockPos)) instanceof EnchantingTableBlockEntity) {
+                    ModCriteria.POWER_UP_CRITERION.trigger((ServerPlayer) player);
                 }
             }
         }

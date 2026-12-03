@@ -2,26 +2,20 @@ package stipix.enchanting_decisions;
 
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricAdvancementProvider;
-import net.minecraft.advancement.*;
-import net.minecraft.advancement.criterion.Criterion;
-import net.minecraft.advancement.criterion.DefaultBlockUseCriterion;
-import net.minecraft.advancement.criterion.InventoryChangedCriterion;
-import net.minecraft.advancement.criterion.TickCriterion;
-import net.minecraft.item.Items;
-import net.minecraft.loot.context.LootContext;
-import net.minecraft.loot.context.LootContextParameters;
-import net.minecraft.loot.context.LootWorldContext;
-import net.minecraft.predicate.entity.LootContextPredicate;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.triggers.PlayerTrigger;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Items;
 
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 public class ModDataGenerator implements DataGeneratorEntrypoint {
 
@@ -32,54 +26,51 @@ public class ModDataGenerator implements DataGeneratorEntrypoint {
 
     }
     public static class EnchantingAdvancementProvider extends FabricAdvancementProvider {
-        protected EnchantingAdvancementProvider(FabricDataOutput output, CompletableFuture<RegistryWrapper.WrapperLookup> registryLookup) {
+        protected EnchantingAdvancementProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registryLookup) {
             super(output, registryLookup);
         }
 
         @Override
-        public void generateAdvancement(RegistryWrapper.WrapperLookup wrapperLookup, Consumer<AdvancementEntry> consumer) {
-            AdvancementEntry rootAdvancement = Advancement.Builder.create()
+        public void generateAdvancement(HolderLookup.Provider wrapperLookup, Consumer<AdvancementHolder> consumer) {
+            AdvancementHolder rootAdvancement = Advancement.Builder.advancement()
                     .display(
                             Items.ENCHANTED_BOOK,
-                            Text.literal("Enchanting Desicions"),
-                            Text.literal("Advancements for Enchanting Decisions"),
-                            Identifier.ofVanilla("gui/advancements/backgrounds/stone"),
-                            AdvancementFrame.TASK,
+                            Component.literal("Enchanting Desicions"),
+                            Component.literal("Advancements for Enchanting Decisions"),
+                            AdvancementType.TASK,
                             false,
                             false,
                             false
-                    ).criterion("enchanting_root", TickCriterion.Conditions.createTick())
-                    .build(consumer, EnchantingDecisions.MOD_ID + "/root");
-            AdvancementEntry grindDown = Advancement.Builder.create()
+                    ).addCriterion("enchanting_root", PlayerTrigger.TriggerInstance.tick())
+                    .save(consumer,  Identifier.parse( EnchantingDecisions.MOD_ID +"/root"));
+            AdvancementHolder grindDown = Advancement.Builder.advancement()
                     .display(
                             Items.GRINDSTONE, // The display icon
-                            Text.literal("This is Mine Now"), // The title
-                            Text.literal("Use a grindstone to harvest a natural enchantment"), // The description
-                            null,
-                            AdvancementFrame.TASK, // TASK, CHALLENGE, or GOAL
+                            Component.literal("This is Mine Now"), // The title
+                            Component.literal("Use a grindstone to harvest a natural enchantment"), // The description
+                            AdvancementType.TASK,// TASK, CHALLENGE, or GOAL
                             true, // Show the toast when completing it
                             true, // Announce it to chat
                             false // Hide it in the advancement tab until it's achieved
                     )
                     .parent(rootAdvancement)
-                    .criterion("grind_down", ModCriteria.GRIND_DOWN_CRITERION.create(new GrindDownCriterion.Conditions(Optional.empty())))
+                    .addCriterion("grind_down", ModCriteria.GRIND_DOWN_CRITERION.createCriterion(new GrindDownCriterion.Conditions(Optional.empty())))
                     // Give the advancement an id
-                    .build(consumer, EnchantingDecisions.MOD_ID + ":grind_down");
-            AdvancementEntry bookUp = Advancement.Builder.create()
+                    .save(consumer, Identifier.parse( EnchantingDecisions.MOD_ID + ":grind_down"));
+            AdvancementHolder bookUp = Advancement.Builder.advancement()
                     .display(
                             Items.CHISELED_BOOKSHELF, // The display icon
-                            Text.literal("Powered Up"), // The title
-                            Text.literal("Add a new enchanted book to an enchantment table's library"), // The description
-                            null,
-                            AdvancementFrame.TASK, // TASK, CHALLENGE, or GOAL
+                            Component.literal("Powered Up"), // The title
+                            Component.literal("Add a new enchanted book to an enchantment table's library"), // The description
+                            AdvancementType.TASK, // TASK, CHALLENGE, or GOAL
                             true, // Show the toast when completing it
                             true, // Announce it to chat
                             false // Hide it in the advancement tab until it's achieved
                     )
                     .parent(rootAdvancement)
-                    .criterion("power_up", ModCriteria.POWER_UP_CRITERION.create(new PowerUpCriterion.Conditions(Optional.empty())))
+                    .addCriterion("power_up", ModCriteria.POWER_UP_CRITERION.createCriterion(new PowerUpCriterion.Conditions(Optional.empty())))
                     // Give the advancement an id
-                    .build(consumer, EnchantingDecisions.MOD_ID + ":power_up");
+                    .save(consumer, Identifier.parse( EnchantingDecisions.MOD_ID + ":power_up"));
         }
     }
 

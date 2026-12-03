@@ -1,13 +1,13 @@
 package stipix.enchanting_decisions;
 
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.entry.RegistryEntry;
 import stipix.enchanting_decisions.enchantments.EnchantmentRegistry;
 
 import java.util.*;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 public class EnchantabilityCosts {
     public static final EnchantabilityCost PROTECTION = new EnchantabilityCost(Enchantments.PROTECTION, new int[]{2, 5, 8, 10});
@@ -56,7 +56,7 @@ public class EnchantabilityCosts {
     public static final EnchantabilityCost WRATH = new EnchantabilityCost(EnchantmentRegistry.WRATH, new int[]{3,6,10});
 
 
-    private static final Map<RegistryKey<Enchantment>, EnchantabilityCost> enchantabilityCosts = new HashMap<>();
+    private static final Map<ResourceKey<Enchantment>, EnchantabilityCost> enchantabilityCosts = new HashMap<>();
 
 
     public EnchantabilityCosts(){
@@ -109,7 +109,7 @@ public class EnchantabilityCosts {
         enchantabilityCosts.put(newEnchantability.enchantment(), newEnchantability);
     }
 
-    static public Optional<EnchantabilityCost> getEnchantabilityCost(RegistryKey<Enchantment> enchantment){
+    static public Optional<EnchantabilityCost> getEnchantabilityCost(ResourceKey<Enchantment> enchantment){
         Optional<EnchantabilityCost> optional = Optional.empty();
         optional = Optional.of(enchantabilityCosts.get(enchantment));
         return optional;
@@ -117,10 +117,10 @@ public class EnchantabilityCosts {
 
     static public int getEnchantabilityUsed(ItemStack itemStack){
         int used = 0;
-        for(RegistryEntry<Enchantment> enchantment : itemStack.getEnchantments().getEnchantments()){
+        for(Holder<Enchantment> enchantment : itemStack.getEnchantments().keySet()){
             int level = itemStack.getEnchantments().getLevel(enchantment);
 
-            Optional<RegistryKey<Enchantment>> keyOptional = enchantment.getKey();
+            Optional<ResourceKey<Enchantment>> keyOptional = enchantment.unwrapKey();
             if (keyOptional.isEmpty()) {
                 continue;
             }
@@ -145,10 +145,10 @@ public class EnchantabilityCosts {
     static public int getCursedEnchantability(ItemStack itemStack){
 
         int used = 0;
-        for(RegistryEntry<Enchantment> enchantment : itemStack.getEnchantments().getEnchantments()){
+        for(Holder<Enchantment> enchantment : itemStack.getEnchantments().keySet()){
             int level = itemStack.getEnchantments().getLevel(enchantment);
 
-            Optional<RegistryKey<Enchantment>> keyOptional = enchantment.getKey();
+            Optional<ResourceKey<Enchantment>> keyOptional = enchantment.unwrapKey();
             if (keyOptional.isEmpty()) {
                 continue;
             }

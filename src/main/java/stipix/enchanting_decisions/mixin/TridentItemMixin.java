@@ -1,32 +1,34 @@
 package stipix.enchanting_decisions.mixin;
 
-import net.minecraft.component.EnchantmentEffectComponentTypes;
-import net.minecraft.component.type.ToolComponent;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.entity.projectile.TridentEntity;
-import net.minecraft.item.*;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.stat.Stats;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.core.Holder;
+//import net.minecraft.item.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,7 +38,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import stipix.enchanting_decisions.CustomTridentEntity;
-import stipix.enchanting_decisions.enchantments.EnchantmentRegistry;
 
 @Mixin(TridentItem.class)
 public abstract class TridentItemMixin extends Item implements ProjectileItem {
@@ -44,91 +45,91 @@ public abstract class TridentItemMixin extends Item implements ProjectileItem {
     @Unique
     int IMPALING_LEVEL=0;
 
-    public TridentItemMixin(Item.Settings settings) {
+    public TridentItemMixin(Item.Properties settings) {
         super(settings);
     }
 
     @Inject(method = "use", at = @At("HEAD"), cancellable = true)
-    public void use(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
-        ItemStack itemStack = user.getStackInHand(hand);
-        if (itemStack.willBreakNextUse()) {
-            cir.setReturnValue(ActionResult.FAIL);
+    public void use(Level world, Player user, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        ItemStack itemStack = user.getItemInHand(hand);
+        if (itemStack.nextDamageWillBreak()) {
+            cir.setReturnValue(InteractionResult.FAIL);
         } else {
-            user.setCurrentHand(hand);
-            cir.setReturnValue(ActionResult.CONSUME);
+            user.startUsingItem(hand);
+            cir.setReturnValue(InteractionResult.CONSUME);
         }
         cir.cancel();
     }
 
     @Shadow
-    public abstract int getMaxUseTime(ItemStack stack, LivingEntity user);
+    public abstract int getUseDuration(ItemStack stack, LivingEntity user);
 
-    @Shadow
-    @Final
-    public static float ATTACK_DAMAGE;
+//    @Shadow
+//    @Final
+//    public static float ATTACK_DAMAGE;
 
 
-    @Inject(method = "onStoppedUsing", at = @At("HEAD"),cancellable = true)
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfoReturnable<Boolean> cir) {
-        if (user instanceof PlayerEntity playerEntity) {
-            int i = this.getMaxUseTime(stack, user) - remainingUseTicks;
+    @Inject(method = "releaseUsing", at = @At("HEAD"),cancellable = true)
+    public void releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks, CallbackInfoReturnable<Boolean> cir) {
+        if (user instanceof Player playerEntity) {
+            int i = this.getUseDuration(stack, user) - remainingUseTicks;
             if (i < 10) {
                 cir.setReturnValue(false);
                 cir.cancel();
             } else {
                 float f = EnchantmentHelper.getTridentSpinAttackStrength(stack, playerEntity);
-                if (stack.willBreakNextUse()) {
+                if (stack.nextDamageWillBreak()) {
                     cir.setReturnValue(false);
                     cir.cancel();
                 } else {
-                    RegistryEntry<SoundEvent> registryEntry = (RegistryEntry<SoundEvent>)EnchantmentHelper.getEffect(stack, EnchantmentEffectComponentTypes.TRIDENT_SOUND)
-                            .orElse(SoundEvents.ITEM_TRIDENT_THROW);
-                    playerEntity.incrementStat(Stats.USED.getOrCreateStat(this));
+                    Holder<SoundEvent> registryEntry = (Holder<SoundEvent>)EnchantmentHelper.pickHighestLevel(stack, EnchantmentEffectComponents.TRIDENT_SOUND)
+                            .orElse(SoundEvents.TRIDENT_THROW);
+                    playerEntity.awardStat(Stats.ITEM_USED.get(this));
 
                     //RIPTIDE
 
-                    if (f > 0.0F && playerEntity.isTouchingWaterOrRain()) {
-                        float g = playerEntity.getYaw();
-                        float h = playerEntity.getPitch();
-                        float j = -MathHelper.sin(g * (float) (Math.PI / 180.0)) * MathHelper.cos(h * (float) (Math.PI / 180.0));
-                        float k = -MathHelper.sin(h * (float) (Math.PI / 180.0));
-                        float l = MathHelper.cos(g * (float) (Math.PI / 180.0)) * MathHelper.cos(h * (float) (Math.PI / 180.0));
-                        float m = MathHelper.sqrt(j * j + k * k + l * l);
+                    if (f > 0.0F && playerEntity.isInWaterOrRain()) {
+                        float g = playerEntity.getYRot();
+                        float h = playerEntity.getXRot();
+                        float j = -Mth.sin(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
+                        float k = -Mth.sin(h * (float) (Math.PI / 180.0));
+                        float l = Mth.cos(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
+                        float m = Mth.sqrt(j * j + k * k + l * l);
                         j *= f / m;
                         k *= f / m;
                         l *= f / m;
-                        playerEntity.addVelocity(j, k, l);
-                        playerEntity.useRiptide(20, 8.0F, stack);
-                        if (playerEntity.isOnGround()) {
+                        playerEntity.push(j, k, l);
+                        playerEntity.startAutoSpinAttack(20, 8.0F, stack);
+                        if (playerEntity.onGround()) {
                             float n = 1.1999999F;
-                            playerEntity.move(MovementType.SELF, new Vec3d(0.0, n, 0.0));
+                            playerEntity.move(MoverType.SELF, new Vec3(0.0, n, 0.0));
                         }
 
-                        world.playSoundFromEntity(null, playerEntity, registryEntry.value(), SoundCategory.PLAYERS, 1.0F, 1.0F);
-                        playerEntity.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,60,0));
+                        world.playSound(null, playerEntity, registryEntry.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
+                        playerEntity.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,60,0));
                         cir.setReturnValue(true);
                         cir.cancel();
                     }
                     else    //REGULAR TRIDENT THROW
                     {
-                        if (world instanceof ServerWorld serverWorld) {
+                        if (world instanceof ServerLevel serverWorld) {
 
-                            boolean hasInfinity = EnchantmentHelper.getLevel(world.getRegistryManager().getEntryOrThrow(Enchantments.INFINITY), stack)>0;
+                            boolean hasInfinity = EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().getOrThrow(Enchantments.INFINITY), stack)>0;
                             CustomTridentEntity tridentEntity;
 
                             if(!hasInfinity){
-                                stack.damage(1, playerEntity);
-                                ItemStack itemStack = stack.splitUnlessCreative(1, playerEntity);
-                                tridentEntity = ProjectileEntity.spawnWithVelocity(CustomTridentEntity::new, serverWorld, itemStack, playerEntity, 0.0F, 2.5F, 1.0F);
-                                if (playerEntity.isInCreativeMode()) {
-                                    tridentEntity.pickupType = PersistentProjectileEntity.PickupPermission.CREATIVE_ONLY;
+                                stack.hurtWithoutBreaking(1, playerEntity);
+                                ItemStack itemStack = stack.consumeAndReturn(1, playerEntity);
+                                tridentEntity = Projectile.spawnProjectileFromRotation(CustomTridentEntity::new, serverWorld, itemStack, playerEntity, 0.0F, 2.5F, 1.0F);
+                                if (playerEntity.hasInfiniteMaterials()) {
+                                    tridentEntity.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
                                 }
                             }else{
-                                            stack.damage(2, playerEntity);
-                                        tridentEntity = ProjectileEntity.spawnWithVelocity(CustomTridentEntity::new, serverWorld, stack, playerEntity, 0.0F, 2.5F, 0.0F);
-                                tridentEntity.pickupType = PersistentProjectileEntity.PickupPermission.DISALLOWED;
+                                            stack.hurtWithoutBreaking(2, playerEntity);
+                                        tridentEntity = Projectile.spawnProjectileFromRotation(CustomTridentEntity::new, serverWorld, stack, playerEntity, 0.0F, 2.5F, 0.0F);
+                                tridentEntity.pickup = AbstractArrow.Pickup.DISALLOWED;
                             }
-                                world.playSoundFromEntity(null, tridentEntity, registryEntry.value(), SoundCategory.PLAYERS, 1.0F, 1.0F);
+                                world.playSound(null, tridentEntity, registryEntry.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
                                 cir.setReturnValue(true);
                                 cir.cancel();
                         }
@@ -144,20 +145,20 @@ public abstract class TridentItemMixin extends Item implements ProjectileItem {
 
     @Override
     @Nullable
-    public DamageSource getDamageSource(LivingEntity user) {
-        if(user.getMainHandStack().getItem()==Items.TRIDENT){
-            IMPALING_LEVEL=EnchantmentHelper.getLevel(user.getRegistryManager().getEntryOrThrow(Enchantments.IMPALING),user.getMainHandStack());
+    public DamageSource getItemDamageSource(LivingEntity user) {
+        if(user.getMainHandItem().getItem()==Items.TRIDENT){
+            IMPALING_LEVEL=EnchantmentHelper.getItemEnchantmentLevel(user.registryAccess().getOrThrow(Enchantments.IMPALING),user.getMainHandItem());
         }
     return null;
     }
 
 
     @Override
-    public float getBonusAttackDamage(Entity target, float baseAttackDamage, DamageSource damageSource) {
+    public float getAttackDamageBonus(Entity target, float baseAttackDamage, DamageSource damageSource) {
         //for(RegistryEntry<Enchantment> enchantment : itemStack.getEnchantments().getEnchantments()){
         //    int level = itemStack.getEnchantments().getLevel(enchantment);
 
-        if(target.isTouchingWaterOrRain()){
+        if(target.isInWaterOrRain()){
             return IMPALING_LEVEL*1.5F;
 
         }else{

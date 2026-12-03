@@ -1,83 +1,85 @@
 package stipix.enchanting_decisions;
 
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.ProjectileDeflection;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import stipix.enchanting_decisions.enchantments.EnchantmentRegistry;
 
-public class CustomTridentEntity extends PersistentProjectileEntity {
-    private static final TrackedData<Byte> LOYALTY = DataTracker.registerData(CustomTridentEntity.class, TrackedDataHandlerRegistry.BYTE);
+public class CustomTridentEntity extends AbstractArrow {
+    private static final EntityDataAccessor<Byte> LOYALTY = SynchedEntityData.defineId(CustomTridentEntity.class, EntityDataSerializers.BYTE);
     private int IMPALING=0;
     private int WRATH=0;
     private boolean INFINITY=false;
     private int KNOCKBACK=0;
 
-    private static final TrackedData<Boolean> ENCHANTED = DataTracker.registerData(CustomTridentEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> ENCHANTED = SynchedEntityData.defineId(CustomTridentEntity.class, EntityDataSerializers.BOOLEAN);
     private static final float DRAG_IN_WATER = 0.99F;
     private static final boolean DEFAULT_DEALT_DAMAGE = false;
     private boolean dealtDamage = false;
     public int returnTimer;
 
-    public CustomTridentEntity(EntityType<? extends net.minecraft.entity.projectile.TridentEntity> entityType, World world) {
+    public CustomTridentEntity(EntityType<? extends net.minecraft.world.entity.projectile.arrow.ThrownTrident> entityType, Level world) {
         super(entityType, world);
     }
 
-    public CustomTridentEntity(World world, LivingEntity owner, ItemStack stack) {
-        super(EntityType.TRIDENT, owner, world, stack, null);
-        this.dataTracker.set(LOYALTY, this.getLoyalty(stack));
-        this.dataTracker.set(ENCHANTED, stack.hasGlint());
-        if(EnchantmentHelper.getLevel(world.getRegistryManager().getEntryOrThrow(Enchantments.IMPALING), stack)!=0){ // DECLARES/INITIALIZES IMPALING LEVEL
-            IMPALING=EnchantmentHelper.getLevel(world.getRegistryManager().getEntryOrThrow(Enchantments.IMPALING), stack);
+    public CustomTridentEntity(Level world, LivingEntity owner, ItemStack stack) {
+        super(EntityTypes.TRIDENT, owner, world, stack, null);
+        this.entityData.set(LOYALTY, this.getLoyalty(stack));
+        this.entityData.set(ENCHANTED, stack.hasFoil());
+        if(EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().getOrThrow(Enchantments.IMPALING), stack)!=0){ // DECLARES/INITIALIZES IMPALING LEVEL
+            IMPALING=EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().getOrThrow(Enchantments.IMPALING), stack);
         }
-        if(EnchantmentHelper.getLevel(world.getRegistryManager().getEntryOrThrow(EnchantmentRegistry.WRATH), stack)!=0){ // DECLARES/INITIALIZES WRATH LEVEL
-            WRATH=EnchantmentHelper.getLevel(world.getRegistryManager().getEntryOrThrow(EnchantmentRegistry.WRATH), stack);
+        if(EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().getOrThrow(EnchantmentRegistry.WRATH), stack)!=0){ // DECLARES/INITIALIZES WRATH LEVEL
+            WRATH=EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().getOrThrow(EnchantmentRegistry.WRATH), stack);
         }
-        if(EnchantmentHelper.getLevel(world.getRegistryManager().getEntryOrThrow(Enchantments.INFINITY), stack)!=0){ // DECLARES/INITIALIZES INFINITY LEVEL
+        if(EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().getOrThrow(Enchantments.INFINITY), stack)!=0){ // DECLARES/INITIALIZES INFINITY LEVEL
             INFINITY=true;
         }
-        if(EnchantmentHelper.getLevel(world.getRegistryManager().getEntryOrThrow(Enchantments.KNOCKBACK), stack)!=0){ // DECLARES/INITIALIZES INFINITY LEVEL
-            KNOCKBACK=EnchantmentHelper.getLevel(world.getRegistryManager().getEntryOrThrow(Enchantments.KNOCKBACK), stack);
+        if(EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().getOrThrow(Enchantments.KNOCKBACK), stack)!=0){ // DECLARES/INITIALIZES INFINITY LEVEL
+            KNOCKBACK=EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().getOrThrow(Enchantments.KNOCKBACK), stack);
         }
     }
 
-    public CustomTridentEntity(World world, double x, double y, double z, ItemStack stack) {
-        super(EntityType.TRIDENT, x, y, z, world, stack, stack);
-        this.dataTracker.set(LOYALTY, this.getLoyalty(stack));
-        this.dataTracker.set(ENCHANTED, stack.hasGlint());
+    public CustomTridentEntity(Level world, double x, double y, double z, ItemStack stack) {
+        super(EntityTypes.TRIDENT, x, y, z, world, stack, stack);
+        this.entityData.set(LOYALTY, this.getLoyalty(stack));
+        this.entityData.set(ENCHANTED, stack.hasFoil());
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        super.initDataTracker(builder);
-        builder.add(LOYALTY, (byte)0);
-        builder.add(ENCHANTED, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(LOYALTY, (byte)0);
+        builder.define(ENCHANTED, false);
     }
 
     @Override
@@ -96,7 +98,7 @@ public class CustomTridentEntity extends PersistentProjectileEntity {
 
         //TODO - Get WRATH to work
         try{
-            this.getEntityWorld().sendEntityDamage(this.getEntityCollision(this.getEntityPos(),this.getEntityPos()).getEntity(), new DamageSource(null));
+            this.level().broadcastDamageEvent(this.findHitEntity(this.position(),this.position()).getEntity(), new DamageSource(null));
 
 
         }catch (NullPointerException nullPointerException){
@@ -104,28 +106,28 @@ public class CustomTridentEntity extends PersistentProjectileEntity {
         }
 
         Entity entity = this.getOwner();
-        int loyaltyLevel = this.dataTracker.get(LOYALTY);
-        if (loyaltyLevel > 0 && (this.dealtDamage || this.isNoClip()) && entity != null) {
+        int loyaltyLevel = this.entityData.get(LOYALTY);
+        if (loyaltyLevel > 0 && (this.dealtDamage || this.isNoPhysics()) && entity != null) {
             if (!this.isOwnerAlive()) {
-                if (this.getEntityWorld() instanceof ServerWorld serverWorld && this.pickupType == PersistentProjectileEntity.PickupPermission.ALLOWED) {
-                    this.dropStack(serverWorld, this.asItemStack(), 0.1F);
+                if (this.level() instanceof ServerLevel serverWorld && this.pickup == AbstractArrow.Pickup.ALLOWED) {
+                    this.spawnAtLocation(serverWorld, this.getPickupItem(), 0.1F);
                 }
 
                 this.discard();
             } else {
-                if (!(entity instanceof PlayerEntity) && this.getEntityPos().distanceTo(entity.getEyePos()) < entity.getWidth() + 1.0) {
+                if (!(entity instanceof Player) && this.position().distanceTo(entity.getEyePosition()) < entity.getBbWidth() + 1.0) {
                     this.discard();
                     return;
                 }
 
-                this.setNoClip(true);
-                this.setGlowing(true);
-                Vec3d vec3d = entity.getEyePos().subtract(this.getEntityPos());
-                this.setPos(this.getX(), this.getY() + vec3d.y * 0.015 * loyaltyLevel, this.getZ());
+                this.setNoPhysics(true);
+                this.setGlowingTag(true);
+                Vec3 vec3d = entity.getEyePosition().subtract(this.position());
+                this.setPosRaw(this.getX(), this.getY() + vec3d.y * 0.015 * loyaltyLevel, this.getZ());
                 double d = 0.05 * loyaltyLevel;
-                this.setVelocity(this.getVelocity().multiply(0.95).add(vec3d.normalize().multiply(d)));
+                this.setDeltaMovement(this.getDeltaMovement().scale(0.95).add(vec3d.normalize().scale(d)));
                 if (this.returnTimer == 0) {
-                    this.playSound(SoundEvents.ITEM_TRIDENT_RETURN, 10.0F, 1.0F);
+                    this.playSound(SoundEvents.TRIDENT_RETURN, 10.0F, 1.0F);
                 }
 
                 this.returnTimer++;
@@ -137,70 +139,70 @@ public class CustomTridentEntity extends PersistentProjectileEntity {
 
     private boolean isOwnerAlive() {
         Entity entity = this.getOwner();
-        return entity == null || !entity.isAlive() ? false : !(entity instanceof ServerPlayerEntity) || !entity.isSpectator();
+        return entity == null || !entity.isAlive() ? false : !(entity instanceof ServerPlayer) || !entity.isSpectator();
     }
 
     public boolean isEnchanted() {
-        return this.dataTracker.get(ENCHANTED);
+        return this.entityData.get(ENCHANTED);
     }
 
     @Nullable
     @Override
-    protected EntityHitResult getEntityCollision(Vec3d currentPosition, Vec3d nextPosition) {
-        return WRATH == 0 && this.dealtDamage ? null : super.getEntityCollision(currentPosition, nextPosition);
+    protected EntityHitResult findHitEntity(Vec3 currentPosition, Vec3 nextPosition) {
+        return WRATH == 0 && this.dealtDamage ? null : super.findHitEntity(currentPosition, nextPosition);
     }
 
     @Override
-    protected void onEntityHit(EntityHitResult entityHitResult) {
+    protected void onHitEntity(EntityHitResult entityHitResult) {
         //this.getEntityWorld().spawnEntity(CustomTridentEntity)
 
 
         Entity entity = entityHitResult.getEntity();
 
         float attackDamage;
-        if(entity.isTouchingWaterOrRain() && IMPALING>0){ //+ Impaling effect
+        if(entity.isInWaterOrRain() && IMPALING>0){ //+ Impaling effect
             attackDamage = 8.0F+(IMPALING*2);
-            ((ServerWorld)getEntityWorld()).spawnParticles(ParticleTypes.CRIT,
+            ((ServerLevel)level()).sendParticles(ParticleTypes.CRIT,
                     entity.getX(), entity.getY(), entity.getZ(), 2*(int)attackDamage, 0, 1, 0, 0.4f);
-            getEntityWorld().playSound(this, entity.getBlockPos(),SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.MASTER);
+            level().playSound(this, entity.blockPosition(),SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.MASTER);
         }else{
             attackDamage = 8.0F; // no Impaling
         }
 
         Entity entity2 = this.getOwner();
-        DamageSource damageSource = this.getDamageSources().trident(this, (Entity)(entity2 == null ? this : entity2));
-        if (this.getEntityWorld() instanceof ServerWorld serverWorld) {
-            attackDamage = EnchantmentHelper.getDamage(serverWorld, this.getWeaponStack(), entity, damageSource, attackDamage);
+        DamageSource damageSource = this.damageSources().trident(this, (Entity)(entity2 == null ? this : entity2));
+        if (this.level() instanceof ServerLevel serverWorld) {
+            attackDamage = EnchantmentHelper.modifyDamage(serverWorld, this.getWeaponItem(), entity, damageSource, attackDamage);
         }
 
-        if (entity.sidedDamage(damageSource, attackDamage)) {
-            if (entity.getType() == EntityType.ENDERMAN) {
+        if (entity.hurtOrSimulate(damageSource, attackDamage)) {
+            if (entity.getType() == EntityTypes.ENDERMAN) {
                 return;
             }
 
-            if (this.getEntityWorld() instanceof ServerWorld serverWorld) {
-                EnchantmentHelper.onTargetDamaged(serverWorld, entity, damageSource, this.getWeaponStack(), item -> this.kill(serverWorld));
+            if (this.level() instanceof ServerLevel serverWorld) {
+                EnchantmentHelper.doPostAttackEffectsWithItemSourceOnBreak(serverWorld, entity, damageSource, this.getWeaponItem(), item -> this.kill(serverWorld));
             }
 
             if (entity instanceof LivingEntity livingEntity) {
-                knockback(livingEntity, damageSource);
-                this.onHit(livingEntity);
+                doKnockback(livingEntity, damageSource);
+                this.doPostHurtEffects(livingEntity);
             }
         }
 
-        this.deflect(ProjectileDeflection.SIMPLE, entity, this.owner, false);
-        this.setVelocity(this.getVelocity().multiply(0.02, 0.2, 0.02));
-        this.playSound(SoundEvents.ITEM_TRIDENT_HIT, 1.0F, 1.0F);
+        this.deflect(ProjectileDeflection.REVERSE, entity, this.owner, false, 1.0f);//TODO is 1.0 power reasonable???
+        this.setDeltaMovement(this.getDeltaMovement().multiply(0.02, 0.2, 0.02));
+        this.playSound(SoundEvents.TRIDENT_HIT, 1.0F, 1.0F);
 
         if(WRATH>0) {//TODO - rapid fire/recursion
-            if (this.getEntityWorld() instanceof ServerWorld serverWorld) {
+            if (this.level() instanceof ServerLevel serverWorld) {
                 if (this.getOwner() instanceof LivingEntity livingOwner) {
                     CustomTridentEntity tridentEntity;
-                    tridentEntity = ProjectileEntity.spawnWithVelocity(CustomTridentEntity::new, serverWorld, this.getWeaponStack(), livingOwner, 0.0F, 2.5F, 0.0F);
-                    tridentEntity.setRotation(this.getYaw(), this.getPitch());
-                    tridentEntity.setGlowing(true);
-                    tridentEntity.setPosition(entityHitResult.getEntity().getX(), entityHitResult.getEntity().getY() + 2, entityHitResult.getEntity().getZ());
-                    if (livingOwner instanceof PlayerEntity playerEntity) {
+                    tridentEntity = Projectile.spawnProjectileFromRotation(CustomTridentEntity::new, serverWorld, this.getWeaponItem(), livingOwner, 0.0F, 2.5F, 0.0F);
+                    tridentEntity.setRot(this.getYRot(), this.getXRot());
+                    tridentEntity.setGlowingTag(true);
+                    tridentEntity.setPos(entityHitResult.getEntity().getX(), entityHitResult.getEntity().getY() + 2, entityHitResult.getEntity().getZ());
+                    if (livingOwner instanceof Player playerEntity) {
                         //tridentEntity.changeLookDirection(playerEntity.getHeadYaw(), playerEntity.getPitch());
                     }
                 }
@@ -214,15 +216,15 @@ public class CustomTridentEntity extends PersistentProjectileEntity {
     }
 
     @Override   //Somehow necessary in order for it to apply the knockback to the projectile based off Knockback level
-    protected void knockback(LivingEntity target, DamageSource source) {
-        double d = this.getItemStack() != null && this.getEntityWorld() instanceof ServerWorld serverWorld
-                ? EnchantmentHelper.modifyKnockback(serverWorld, this.getItemStack(), target, source, 0.0F)
+    protected void doKnockback(LivingEntity target, DamageSource source) {
+        double d = this.getPickupItemStackOrigin() != null && this.level() instanceof ServerLevel serverWorld
+                ? EnchantmentHelper.modifyKnockback(serverWorld, this.getPickupItemStackOrigin(), target, source, 0.0F)
                 : 0.0F;
         if (d > 0.0) {
-            double e = Math.max(0.0, 1.0 - target.getAttributeValue(EntityAttributes.KNOCKBACK_RESISTANCE));
-            Vec3d vec3d = this.getVelocity().multiply(1.0, 0.0, 1.0).normalize().multiply(d * 0.6 * e);
-            if (vec3d.lengthSquared() > 0.0) {
-                target.addVelocity(vec3d.x, 0.1, vec3d.z);
+            double e = Math.max(0.0, 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+            Vec3 vec3d = this.getDeltaMovement().multiply(1.0, 0.0, 1.0).normalize().scale(d * 0.6 * e);
+            if (vec3d.lengthSqr() > 0.0) {
+                target.push(vec3d.x, 0.1, vec3d.z);
             }
         }
     }
@@ -230,8 +232,8 @@ public class CustomTridentEntity extends PersistentProjectileEntity {
 
 
     @Override
-    protected void onBlockHitEnchantmentEffects(ServerWorld world, BlockHitResult blockHitResult, ItemStack weaponStack) {
-        Vec3d vec3d = blockHitResult.getBlockPos().clampToWithin(blockHitResult.getPos());
+    protected void hitBlockEnchantmentEffects(ServerLevel world, BlockHitResult blockHitResult, ItemStack weaponStack) {
+        Vec3 vec3d = blockHitResult.getBlockPos().clampLocationWithin(blockHitResult.getLocation());
         EnchantmentHelper.onHitBlock(
                 world,
                 weaponStack,
@@ -245,61 +247,61 @@ public class CustomTridentEntity extends PersistentProjectileEntity {
     }
 
     @Override
-    public ItemStack getWeaponStack() {
-        return this.getItemStack();
+    public ItemStack getWeaponItem() {
+        return this.getPickupItemStackOrigin();
     }
 
     @Override
-    protected boolean tryPickup(PlayerEntity player) {
-        return super.tryPickup(player) || this.isNoClip() && this.isOwner(player) && player.getInventory().insertStack(this.asItemStack());
+    protected boolean tryPickup(Player player) {
+        return super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem());
     }
 
     @Override
-    protected ItemStack getDefaultItemStack() {
+    protected ItemStack getDefaultPickupItem() {
         return new ItemStack(Items.TRIDENT);
     }
 
     @Override
-    protected SoundEvent getHitSound() {
-        return SoundEvents.ITEM_TRIDENT_HIT_GROUND;
+    protected SoundEvent getDefaultHitGroundSoundEvent() {
+        return SoundEvents.TRIDENT_HIT_GROUND;
     }
 
     @Override
-    public void onPlayerCollision(PlayerEntity player) {
-        if (this.isOwner(player) || this.getOwner() == null) {
-            super.onPlayerCollision(player);
+    public void playerTouch(Player player) {
+        if (this.ownedBy(player) || this.getOwner() == null) {
+            super.playerTouch(player);
         }
     }
 
     @Override
-    protected void readCustomData(ReadView view) {
-        super.readCustomData(view);
-        this.dealtDamage = view.getBoolean("DealtDamage", false);
-        this.dataTracker.set(LOYALTY, this.getLoyalty(this.getItemStack()));
+    protected void readAdditionalSaveData(ValueInput view) {
+        super.readAdditionalSaveData(view);
+        this.dealtDamage = view.getBooleanOr("DealtDamage", false);
+        this.entityData.set(LOYALTY, this.getLoyalty(this.getPickupItemStackOrigin()));
     }
 
     @Override
-    protected void writeCustomData(WriteView view) {
-        super.writeCustomData(view);
+    protected void addAdditionalSaveData(ValueOutput view) {
+        super.addAdditionalSaveData(view);
         view.putBoolean("DealtDamage", this.dealtDamage);
     }
 
     private byte getLoyalty(ItemStack stack) {
-        return this.getEntityWorld() instanceof ServerWorld serverWorld
-                ? (byte)MathHelper.clamp(EnchantmentHelper.getTridentReturnAcceleration(serverWorld, stack, this), 0, 127)
+        return this.level() instanceof ServerLevel serverWorld
+                ? (byte)Mth.clamp(EnchantmentHelper.getTridentReturnToOwnerAcceleration(serverWorld, stack, this), 0, 127)
                 : 0;
     }
 
     @Override
-    public void age() {
-        int i = this.dataTracker.get(LOYALTY);
-        if (this.pickupType != PersistentProjectileEntity.PickupPermission.ALLOWED || i <= 0) {
-            super.age();
+    public void tickDespawn() {
+        int i = this.entityData.get(LOYALTY);
+        if (this.pickup != AbstractArrow.Pickup.ALLOWED || i <= 0) {
+            super.tickDespawn();
         }
     }
 
     @Override
-    protected float getDragInWater() {
+    protected float getWaterInertia() {
         return 0.99F;
     }
 

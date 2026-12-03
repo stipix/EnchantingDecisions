@@ -1,8 +1,8 @@
 package stipix.enchanting_decisions;
 
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.registry.RegistryKey;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.enchantment.Enchantment;
 
-public record EnchantabilityCost(RegistryKey<Enchantment> enchantment, int[] levelValues) {
+public record EnchantabilityCost(ResourceKey<Enchantment> enchantment, int[] levelValues) {
 
 }

@@ -4,30 +4,31 @@ package stipix.enchanting_decisions;
 import java.util.Arrays;
 import java.util.Objects;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.render.entity.model.BookModel;
-import net.minecraft.client.render.entity.model.EntityModelLayers;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.EnchantmentTags;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.ColorHelper;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.enchantment.Enchantment;
 import org.spongepowered.asm.mixin.Unique;
+import net.minecraft.client.model.object.book.BookModel;
 
 @Environment(EnvType.CLIENT)
-public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScreenHandler> {
+public class CustomEnchantmentScreen extends AbstractContainerScreen<CustomEnchantmentScreenHandler> {
 
 
 
@@ -50,7 +51,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
         }
 
     }
-    private final Random random = Random.create();
+    private final RandomSource random = RandomSource.create();
     private BookModel BOOK_MODEL;
     public float nextPageAngle;
     public float pageAngle;
@@ -61,7 +62,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
     private ItemStack stack = ItemStack.EMPTY;
 
     ImageHolder background = new ImageHolder(
-            new Identifier[]{Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui.png")},
+            new Identifier[]{Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui.png")},
             180,
             160,
             0,
@@ -70,9 +71,9 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
     ImageHolder button = new ImageHolder(
             new Identifier[]{
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-button-enabled.png"),
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-button-disabled.png"),
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-button-highlighted.png")
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-button-enabled.png"),
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-button-disabled.png"),
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-button-highlighted.png")
             },
             70,
             16,
@@ -82,9 +83,9 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
     ImageHolder pip = new ImageHolder(
             new Identifier[]{
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-pip-on.png"),
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-pip-off.png"),
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-pip-cursed.png")
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-pip-on.png"),
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-pip-off.png"),
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-pip-cursed.png")
             },
             4,
             4,
@@ -94,7 +95,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
     ImageHolder scrollBar = new ImageHolder(
             new Identifier[]{
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-scroll-bar.png")
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-scroll-bar.png")
             },
             9,
             16,
@@ -104,9 +105,9 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
     ImageHolder leftRight = new ImageHolder(
             new Identifier[]{
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-leftright-on.png"),
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-leftright-leftoff.png"),
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-leftright-rightoff.png")
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-leftright-on.png"),
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-leftright-leftoff.png"),
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-leftright-rightoff.png")
             },
             14,
             5,
@@ -116,8 +117,8 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
     ImageHolder enchantBar = new ImageHolder(
             new Identifier[]{
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchant-bar.png"),
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchant-bar-cursed.png")
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchant-bar.png"),
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchant-bar-cursed.png")
             },
             12,
             62,
@@ -128,7 +129,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
     ImageHolder enchantNotches = new ImageHolder(
             new Identifier[]{
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchant-bar-notches.png")
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchant-bar-notches.png")
             },
             5,
             61,
@@ -139,9 +140,9 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
     ImageHolder enchantabilityBar =  new ImageHolder(
             new Identifier[]{
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchantability-existing.png"),
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchantability-new.png"),
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchantability-removed.png")
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchantability-existing.png"),
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchantability-new.png"),
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-enchantability-removed.png")
             },
             10,
             62,
@@ -151,7 +152,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
     ImageHolder fuelBar = new ImageHolder(
             new Identifier[]{
-                    Identifier.of(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-fuel-bar.png")
+                    Identifier.fromNamespaceAndPath(EnchantingDecisions.MOD_ID, "textures/gui/enchantinggui-fuel-bar.png")
             },
             2,
             63,
@@ -159,7 +160,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
             5
     );
 
-    private static final Identifier BOOK_TEXTURE = Identifier.ofVanilla("textures/entity/enchanting_table_book.png");
+    private static final Identifier BOOK_TEXTURE = Identifier.withDefaultNamespace("textures/entity/enchantment/enchanting_table_book.png");
 
     private static int scroll = 0;
     private static final int[] leftRightState = new  int[16];
@@ -168,15 +169,14 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
     @Unique
     private boolean dragging = false;
 
-    public CustomEnchantmentScreen(CustomEnchantmentScreenHandler handler, PlayerInventory inventory, Text title) {
-        super(handler, inventory, title);
+    public CustomEnchantmentScreen(CustomEnchantmentScreenHandler handler, Inventory inventory, Component title) {
+        super(handler, inventory, title, 180, 160);
 
-        super.backgroundHeight = background.height;
-        super.backgroundWidth = background.width;
-        super.titleX = 5;
-        super.titleY = 5;
-        super.playerInventoryTitleX = 10;
-        super.playerInventoryTitleY = this.backgroundHeight - 89;
+
+        super.titleLabelX = 5;
+        super.titleLabelY = 5;
+        super.inventoryLabelX = 10;
+        super.inventoryLabelY = this.imageHeight - 89;
         scroll = 0;
         Arrays.fill(leftRightState, 0);
     }
@@ -184,38 +184,37 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
     @Override
     protected void init() {
         super.init();
-        assert this.client != null;
-        this.BOOK_MODEL = new BookModel(this.client.getLoadedEntityModels().getModelPart(EntityModelLayers.BOOK));
+        this.BOOK_MODEL = new BookModel(this.minecraft.getEntityModels().bakeLayer(ModelLayers.BOOK));
     }
 
     @Override
-    public void handledScreenTick() {
-        super.handledScreenTick();
-        assert Objects.requireNonNull(this.client).player != null;
-        this.client.player.experienceBarDisplayStartTime = this.client.player.age;
+    public void containerTick() {
+        super.containerTick();
+        assert Objects.requireNonNull(this.minecraft).player != null;
+        this.minecraft.player.experienceDisplayStartTick = this.minecraft.player.tickCount;
         this.doTick();
     }
 
     @Override
-    public void drawBackground(DrawContext context, float deltaTicks, int mouseX, int mouseY) {
-        int leftmost = (super.width - super.backgroundWidth) / 2;
-        int topmost = (super.height - super.backgroundHeight) / 2;
-        context.drawTexture(
+    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, final float a) {
+        int leftmost = (super.width - super.imageWidth) / 2;
+        int topmost = (super.height - super.imageHeight) / 2;
+        context.blit(
                 RenderPipelines.GUI_TEXTURED,
                 background.PNG[0],
                 leftmost+background.x,
                 topmost+background.y,
                 0.0F,
                 0.0F,
-                super.backgroundWidth,
-                super.backgroundHeight,
+                super.imageWidth,
+                super.imageHeight,
                 background.width,
                 background.height
         );
 
         this.drawBook(context, leftmost -10, topmost);
 
-        context.drawTexture(
+        context.blit(
                 RenderPipelines.GUI_TEXTURED,
                 scrollBar.PNG[0],
                 leftmost + scrollBar.x,
@@ -228,21 +227,21 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
                 scrollBar.height);
         drawEnchantability(context, mouseX, mouseY, leftmost, topmost);
 
-        drawEnchantments(context, mouseX, mouseY, leftmost, topmost, handler.getEnchants(), handler.getEnchantsTier(), handler.getSelectedTier());
+        drawEnchantments(context, mouseX, mouseY, leftmost, topmost, menu.getEnchants(), menu.getEnchantsTier(), menu.getSelectedTier());
     }
 
 
-    private void drawEnchantability(DrawContext context, int mouseX, int mouseY, int leftmost, int topmost) {
+    private void drawEnchantability(GuiGraphicsExtractor context, int mouseX, int mouseY, int leftmost, int topmost) {
         context.enableScissor(leftmost+ enchantBar.x, topmost+enchantBar.y, leftmost+enchantBar.rightX+3, topmost+enchantBar.bottomY);
 
-        int enchantability = handler.getItemEnchantability(handler.getInput());
+        int enchantability = menu.getItemEnchantability(menu.getInput());
 
         //draw cursed bonus enchantability
-        context.drawTexture(
+        context.blit(
                 RenderPipelines.GUI_TEXTURED,
                 enchantBar.PNG[1],
                 leftmost + enchantBar.x,
-                topmost + enchantBar.y + ((maxEnchantability-enchantability-EnchantabilityCosts.getCursedEnchantability(handler.getproposed()))
+                topmost + enchantBar.y + ((maxEnchantability-enchantability-EnchantabilityCosts.getCursedEnchantability(menu.getproposed()))
                                               *enchantBar.height)/maxEnchantability,
                 0,
                 0,
@@ -253,7 +252,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
 
         //draw available enchantability
-        context.drawTexture(
+        context.blit(
                 RenderPipelines.GUI_TEXTURED,
                 enchantBar.PNG[0],
                 leftmost + enchantBar.x,
@@ -267,8 +266,8 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
 
         //draw existing enchantability Used
-        int enchantabilityExisting = EnchantabilityCosts.getEnchantabilityUsed(handler.getInput()) + EnchantabilityCosts.getCursedEnchantability(handler.getInput());
-        context.drawTexture(
+        int enchantabilityExisting = EnchantabilityCosts.getEnchantabilityUsed(menu.getInput()) + EnchantabilityCosts.getCursedEnchantability(menu.getInput());
+        context.blit(
                 RenderPipelines.GUI_TEXTURED,
                 enchantabilityBar.PNG[0],
                 leftmost + enchantabilityBar.x,
@@ -281,7 +280,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
                 enchantabilityBar.height);
 
 
-        int enchantabilityUsed = EnchantabilityCosts.getEnchantabilityUsed(handler.getproposed()) + EnchantabilityCosts.getCursedEnchantability(handler.getproposed());
+        int enchantabilityUsed = EnchantabilityCosts.getEnchantabilityUsed(menu.getproposed()) + EnchantabilityCosts.getCursedEnchantability(menu.getproposed());
         int pngID;
         int barTop;
         int barBottom;
@@ -296,7 +295,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
         }
 
         context.enableScissor(leftmost+enchantabilityBar.x, topmost+barTop, leftmost+enchantabilityBar.rightX, topmost+barBottom);
-        context.drawTexture(
+        context.blit(
                 RenderPipelines.GUI_TEXTURED,
                 enchantabilityBar.PNG[pngID],
                 leftmost + enchantabilityBar.x,
@@ -309,11 +308,11 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
                 enchantabilityBar.height);
 
         context.disableScissor();
-        context.drawTexture(
+        context.blit(
                 RenderPipelines.GUI_TEXTURED,
                 fuelBar.PNG[0],
                 leftmost+fuelBar.x,
-                topmost+ fuelBar.y + ((maxEnchantability-handler.getLapisCount())*fuelBar.height)/maxEnchantability,
+                topmost+ fuelBar.y + ((maxEnchantability-menu.getLapisCount())*fuelBar.height)/maxEnchantability,
                 0,
                 0,
                 fuelBar.width,
@@ -323,7 +322,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
         );
 
 
-        context.drawTexture(
+        context.blit(
                 RenderPipelines.GUI_TEXTURED,
                 enchantNotches.PNG[0],
                 leftmost+enchantNotches.x,
@@ -338,12 +337,12 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
         context.disableScissor();
     }
 
-    private void drawEnchantments(DrawContext context, int mouseX, int mouseY, int leftmost, int topmost, int[] enchants, int[] enchantTiers, int[] selectedTiers) {
+    private void drawEnchantments(GuiGraphicsExtractor context, int mouseX, int mouseY, int leftmost, int topmost, int[] enchants, int[] enchantTiers, int[] selectedTiers) {
         context.enableScissor(leftmost + button.x, topmost + button.y+1, leftmost + button.rightX, topmost + button.y+ button.height*4);
 
-        assert super.client != null;
-        assert super.client.world != null;
-        Registry<Enchantment> EnchantRegistry =  super.client.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT);
+        assert super.minecraft != null;
+        assert super.minecraft.level != null;
+        Registry<Enchantment> EnchantRegistry =  super.minecraft.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
 
         //Iterate over all 16 buttons
         for(int i = 0; i < enchants.length; i++){
@@ -360,7 +359,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
             //chack for if there is an enchantment to display
             if( enchantmentID == -1){
 
-                context.drawTexture(
+                context.blit(
                         RenderPipelines.GUI_TEXTURED,
                         button.PNG[1],
                         leftmost + button.x,
@@ -396,7 +395,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
                 curBox = button.PNG[0];
             }
 
-            context.drawTexture(RenderPipelines.GUI_TEXTURED,
+            context.blit(RenderPipelines.GUI_TEXTURED,
                     curBox,
                     leftmost + button.x,
                     topmost + button.y + button.height * i - scroll,
@@ -404,7 +403,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
                     button.width, button.height,
                     button.width, button.height);
 
-            context.drawTexture(RenderPipelines.GUI_TEXTURED,
+            context.blit(RenderPipelines.GUI_TEXTURED,
                     leftRight.PNG[leftRightState[i]],
                     leftmost + leftRight.x,
                     topmost + leftRight.y + button.height * i - scroll,
@@ -415,7 +414,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
             for(int j = 0; j < Math.max(enchantmentMaxTier, selectedTier); j++){
                 Identifier curPip;
                 if(selectedTier > j){
-                    if(EnchantRegistry.getEntry(EnchantRegistry.get(enchantmentID)).isIn(EnchantmentTags.CURSE)
+                    if(EnchantRegistry.wrapAsHolder(EnchantRegistry.byId(enchantmentID)).is(EnchantmentTags.CURSE)
                     ||  selectedTier > enchantmentMaxTier  && enchantmentMaxTier <= j){
                         curPip = pip.PNG[2];//cursed
                     } else {
@@ -425,7 +424,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
                     curPip = pip.PNG[1];//off
                 }
 
-                context.drawTexture(RenderPipelines.GUI_TEXTURED,
+                context.blit(RenderPipelines.GUI_TEXTURED,
                         curPip,
                         leftmost + pip.x + j*(pip.width +1),
                         topmost + pip.y + button.height * i - scroll,
@@ -434,15 +433,15 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
                         pip.width, pip.height);
             }
 
-            Text enchantText = EnchantRegistry.getEntry(EnchantRegistry.get(enchantmentID)).value().description();
+            Component enchantText = EnchantRegistry.wrapAsHolder(EnchantRegistry.byId(enchantmentID)).value().description();
             if(enchantText.getString().length() > 11){//shorten
-                enchantText = Text.of(enchantText.asTruncatedString(11).concat("..."));
+                enchantText = Component.nullToEmpty(enchantText.getString(11).concat("..."));
             }
-            context.drawText(
-                    this.textRenderer,
+            context.text(
+                    this.font,
                     enchantText,
                     leftmost +52, topmost +6+ button.height*i-scroll,
-                    ColorHelper.fullAlpha((-9937334 & 16711422)), false
+                    ARGB.opaque((-9937334 & 16711422)), false
             );
 
         }
@@ -450,84 +449,76 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
         context.disableScissor();
     }
 
-    @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-        assert this.client != null;
-        float f = this.client.getRenderTickCounter().getTickProgress(false);
-        super.render(context, mouseX, mouseY, f);
-        this.drawMouseoverTooltip(context, mouseX, mouseY);
 
-    }
-
-    private void drawBook(DrawContext context, int x, int y) {
-        assert this.client != null;
-        float f = this.client.getRenderTickCounter().getTickProgress(false);
-        float g = MathHelper.lerp(f, this.pageTurningSpeed, this.nextPageTurningSpeed);
-        float h = MathHelper.lerp(f, this.pageAngle, this.nextPageAngle);
+    private void drawBook(GuiGraphicsExtractor context, int x, int y) {
+        float f = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float g = Mth.lerp(f, this.pageTurningSpeed, this.nextPageTurningSpeed);
+        float h = Mth.lerp(f, this.pageAngle, this.nextPageAngle);
         int i = x + 14;
         int j = y + 14;
         int k = i + 38;
         int l = j + 31;
-        context.addBookModel(this.BOOK_MODEL, BOOK_TEXTURE, 40.0F, g, h, i, j, k, l);
+        context.book(this.BOOK_MODEL, BOOK_TEXTURE, 40.0F, g, h, i, j, k, l);
     }
+
     @Override
-        public boolean mouseClicked(Click click, boolean doubled){
-            int leftmost = (super.width - super.backgroundWidth) / 2;
-            int topmost = (super.height - super.backgroundHeight) / 2;
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled){
+        int leftmost = (super.width - super.imageWidth) / 2;
+        int topmost = (super.height - super.imageHeight) / 2;
 
-            if(mouseInBounds((int)click.x()-leftmost,(int)click.y()-topmost,
-                    button.x, button.x+ button.width,
-                    button.y, button.y+button.height*4)){
+        if(mouseInBounds((int)click.x()-leftmost,(int)click.y()-topmost,
+            button.x, button.x+ button.width,
+            button.y, button.y+button.height*4)){
 
-                for (int i = 0; i < 16; i++) {
-                    if(mouseInBounds(
-                            (int)click.x()-leftmost, (int)click.y()-topmost- button.y,
-                            button.x, button.x+button.width,
-                            button.height*i-scroll,button.height*(i+1)-scroll
-                        )
-                    ){
-                        int enchantID = handler.getEnchants()[i];
-                        if (click.x() - leftmost > button.x && click.x() - leftmost < button.rightX && enchantID != -1) {
-                            assert this.client != null;
-                            int addsub = 0;
-                            if(mouseInBounds(
-                                    (int)click.x()-leftmost, (int)click.y()-topmost,
-                                    leftRight.x, leftRight.x + leftRight.width/2,
-                                    button.height*i-scroll+leftRight.y,button.height*(i)-scroll+leftRight.bottomY)
-                            ){
-                                leftRightState[i] = 1;
-                                addsub = 1;
-                            } else if(mouseInBounds(
-                                    (int)click.x()-leftmost, (int)click.y()-topmost,
-                                    leftRight.x + leftRight.width/2, leftRight.rightX,
-                                    button.height*i-scroll+leftRight.y,button.height*(i)-scroll+leftRight.bottomY)
-                            ){
-                                leftRightState[i] = 2;
+            for (int i = 0; i < 16; i++) {
+                if(mouseInBounds(
+                        (int)click.x()-leftmost, (int)click.y()-topmost- button.y,
+                        button.x, button.x+button.width,
+                        button.height*i-scroll,button.height*(i+1)-scroll
+                    )
+                ){
+                    int enchantID = menu.getEnchants()[i];
+                    if (click.x() - leftmost > button.x && click.x() - leftmost < button.rightX && enchantID != -1) {
+                        assert this.minecraft != null;
+                        int addsub = 0;
+                        if(mouseInBounds(
+                                (int)click.x()-leftmost, (int)click.y()-topmost,
+                                leftRight.x, leftRight.x + leftRight.width/2,
+                                button.height*i-scroll+leftRight.y,button.height*(i)-scroll+leftRight.bottomY)
+                        ){
+                            leftRightState[i] = 1;
+                            addsub = 1;
+                        } else if(mouseInBounds(
+                                (int)click.x()-leftmost, (int)click.y()-topmost,
+                                leftRight.x + leftRight.width/2, leftRight.rightX,
+                                button.height*i-scroll+leftRight.y,button.height*(i)-scroll+leftRight.bottomY)
+                        ){
+                            leftRightState[i] = 2;
+                            addsub = 2;
+                        } else {
+                            if (click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+
                                 addsub = 2;
-                            } else {
-                                if (click.button() == InputUtil.GLFW_MOUSE_BUTTON_LEFT) {
-
-                                    addsub = 2;
-                                } else if (click.button() == InputUtil.GLFW_MOUSE_BUTTON_RIGHT) {
-                                    addsub = 1;
-                                }
+                            } else if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+                                addsub = 1;
                             }
-                            if (this.handler.onButtonClick(this.client.player, (addsub << 16) | i)) {
-                                if (this.client.interactionManager != null) {
-                                    this.client.interactionManager.clickButton(this.handler.syncId, (addsub << 16) | i);
-                                }
+                        }
+                        if (this.menu.clickMenuButton(this.minecraft.player, (addsub << 16) | i)) {
+                            if (this.minecraft.gameMode != null) {
+                                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, (addsub << 16) | i);
                             }
                         }
                     }
                 }
             }
+        }
         return super.mouseClicked(click, doubled);
     }
 
 
     public void doTick() {
-        ItemStack itemStack = this.handler.getSlot(0).getStack();
-        if (!ItemStack.areEqual(itemStack, this.stack)) {
+        ItemStack itemStack = this.menu.getSlot(0).getItem();
+        if (!ItemStack.matches(itemStack, this.stack)) {
             this.stack = itemStack;
 
             do {
@@ -540,7 +531,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
         boolean bl = false;
 
         for (int i = 0; i < 3; i++) {
-            if (this.handler.enchantmentPower[i] != 0) {
+            if (this.menu.enchantmentPower[i] != 0) {
                 bl = true;
                 break;
             }
@@ -552,18 +543,18 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
             this.nextPageTurningSpeed -= 0.2F;
         }
 
-        this.nextPageTurningSpeed = MathHelper.clamp(this.nextPageTurningSpeed, 0.0F, 1.0F);
+        this.nextPageTurningSpeed = Mth.clamp(this.nextPageTurningSpeed, 0.0F, 1.0F);
         float f = (this.approximatePageAngle - this.nextPageAngle) * 0.4F;
         float g = 0.2F;
-        f = MathHelper.clamp(f, -0.2F, 0.2F);
+        f = Mth.clamp(f, -0.2F, 0.2F);
         this.pageRotationSpeed = this.pageRotationSpeed + (f - this.pageRotationSpeed) * 0.9F;
         this.nextPageAngle = this.nextPageAngle + this.pageRotationSpeed;
     }
 
     @Override
-    public boolean mouseDragged (Click click, double offsetX, double offsetY) {
-        int leftmost = (super.width - super.backgroundWidth) / 2;
-        int topmost = (super.height - super.backgroundHeight) / 2;
+    public boolean mouseDragged (MouseButtonEvent click, double offsetX, double offsetY) {
+        int leftmost = (super.width - super.imageWidth) / 2;
+        int topmost = (super.height - super.imageHeight) / 2;
 
         if(mouseInBounds(
                 (int)click.x()-leftmost,
@@ -591,7 +582,7 @@ public class CustomEnchantmentScreen extends HandledScreen<CustomEnchantmentScre
 
     @Override
 
-    public boolean mouseReleased(Click click){
+    public boolean mouseReleased(MouseButtonEvent click){
         dragging = false;
         Arrays.fill(leftRightState, 0);
         return super.mouseReleased(click);

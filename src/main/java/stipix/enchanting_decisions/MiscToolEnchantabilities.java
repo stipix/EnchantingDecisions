@@ -1,11 +1,10 @@
 package stipix.enchanting_decisions;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 public class MiscToolEnchantabilities {
     public static final MiscToolEnchantabilityStat BOW = new MiscToolEnchantabilityStat(Items.BOW, 28);

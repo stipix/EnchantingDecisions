@@ -1,14 +1,14 @@
 package stipix.enchanting_decisions.mixin;
 
 import stipix.enchanting_decisions.CustomGrindstoneScreenHandler;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.GrindstoneBlock;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.screen.ScreenHandlerContext;
-import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.GrindstoneBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,12 +21,12 @@ public class GrindstoneBlockMixin {
 
     @Shadow
     @Final
-    private static final Text TITLE = Text.translatable("enchanting-decisions.grindstone_title");
+    private static final Component CONTAINER_TITLE = Component.translatable("enchanting-decisions.grindstone_title");
 
-    @Inject(method = "createScreenHandlerFactory", at = @At("HEAD"), cancellable = true)
-    protected void createScreenHandlerFactory(BlockState state, World world, BlockPos pos, CallbackInfoReturnable<NamedScreenHandlerFactory> cir) {
-        cir.setReturnValue(new SimpleNamedScreenHandlerFactory(
-                (syncId, inventory, player) -> new CustomGrindstoneScreenHandler(syncId, inventory, ScreenHandlerContext.create(world, pos)), TITLE
+    @Inject(method = "getMenuProvider", at = @At("HEAD"), cancellable = true)
+    protected void getMenuProvider(BlockState state, Level world, BlockPos pos, CallbackInfoReturnable<MenuProvider> cir) {
+        cir.setReturnValue(new SimpleMenuProvider(
+                (syncId, inventory, player) -> new CustomGrindstoneScreenHandler(syncId, inventory, ContainerLevelAccess.create(world, pos)), CONTAINER_TITLE
         ));
     }
 
